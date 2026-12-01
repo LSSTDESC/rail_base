@@ -1,8 +1,4 @@
-# This workflow will install Python dependencies, run tests and report
-# code coverage with a variety of Python versions
-# For more information see:
-# https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions
-
+---
 name: Unit test and code coverage
 
 on:
@@ -32,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ['3.11', '3.12', '3.13']
+        python-version: ['3.12', '3.13', '3.14']
     steps:
       - name: Download artifact
         uses: actions/download-artifact@v4
@@ -46,8 +42,10 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install rail_base
-        uses: ./.github/actions/install-rail-base
+      - name: Install rail
+        uses: ./.github/actions/install-rail
+        with:
+          python-version: ${{ matrix.python-version }}
       - name: Run unit tests with pytest
         run: |
           python -m pytest tests --cov=rail --cov-report=xml
