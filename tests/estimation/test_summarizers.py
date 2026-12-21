@@ -209,3 +209,34 @@ def test_point_estimate_hist_multi() -> None:
     )
     summarizer_class = point_est_hist.PointEstHistMaskedSummarizer
     _ = one_multi_algo("PointEstimateHist", summarizer_class, summary_config_dict)
+
+
+def test_point_estimate_hist_multi_bootstrap_uses_mask() -> None:
+    """The bootstrap realizations of each tomographic bin should only use the
+    objects in that bin, so their mean should match that bin's histogram
+    """
+    import numpy as np
+
+    test_data = QPHandle("test_data", path=testdata)
+    tomo_bins = TableHandle("tomo_bins", path=tomobins)
+    summarizer = point_est_hist.PointEstHistMaskedSummarizer.make_stage(
+        name="PointEstimateHistBootstrap",
+        chunk_size=5,
+        selected_bin=0,
+        n_tomo_bins=5,
+        n_samples=200,
+    )
+    samples = summarizer.summarize(test_data, tomo_bins).data
+    single = summarizer.get_handle("single_NZ").data
+    n_bins = single.npdf
+    n_samples = summarizer.config.n_samples
+    # empty histograms normalize to nan; treat them as zero
+    sample_vals = np.nan_to_num(samples.objdata["pdfs"]).reshape(n_bins, n_samples, -1)
+    single_vals = np.nan_to_num(single.objdata["pdfs"])
+    for i in range(n_bins):
+        mean_vals = sample_vals[i].mean(axis=0)
+        # realizations only have support where the bin itself has objects
+        assert np.all(sample_vals[i][:, single_vals[i] == 0] == 0)
+        np.testing.assert_allclose(mean_vals, single_vals[i], atol=0.2 * single_vals[i].max())
+    os.remove(summarizer.get_output(summarizer.get_aliased_tag("output"), final_name=True))
+    os.remove(summarizer.get_output(summarizer.get_aliased_tag("single_NZ"), final_name=True))
