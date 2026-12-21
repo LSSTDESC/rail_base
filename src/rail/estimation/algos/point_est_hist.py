@@ -120,7 +120,7 @@ class PointEstHistSummarizer(PZSummarizer):
         n_objects: np.ndarray,
     ) -> None:
         assert self.zgrid is not None
-        zb = test_data.ancil[self.config.point_estimate_key]
+        zb = np.squeeze(test_data.ancil[self.config.point_estimate_key])
         squeeze_mask = np.squeeze(mask)
 
         n_dim = len(squeeze_mask.shape)
@@ -138,7 +138,9 @@ class PointEstHistSummarizer(PZSummarizer):
             for j in range(self.config.n_samples):
                 # poisson bootstrap - see naive_stack.py comment for details.
                 bootstrap_weights = rng.poisson(lam=1.0, size=zb.size)
-                hist_vals[i][j] += np.histogram(np.squeeze(zb), weights=bootstrap_weights, bins=self.zgrid)[0]
+                hist_vals[i][j] += np.histogram(
+                    zb[mask_], weights=bootstrap_weights[mask_], bins=self.zgrid
+                )[0]
 
 
 class PointEstHistMaskedSummarizer(PointEstHistSummarizer):
